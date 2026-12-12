@@ -1,0 +1,4 @@
+[submodule "openzfs"]
+	path = openzfs
+	url = https://github.com/openzfs/zfs.git
+	shallow = true

@@ -16,10 +16,10 @@ If loading fails, capture `dmesg` right after the error. Use the boot image chec
 
 ## Build in Lima
 
-Run this in the Linux guest with the prepared ThinLTO kernel workspace, its pinned Podman builder image, and the upstream release tarball. The verifier checks ARM64 ELF, module version and license metadata, BTF, vermagic, and the CRCs of imported symbols. The archive and raw modules are written to `out/dist` in this example.
+Run this from the repository checkout in the Linux guest with the prepared ThinLTO kernel workspace and its pinned Podman builder image. The `openzfs/` submodule pins the upstream commit for `zfs-2.4.5`. The build copies that checkout into the output directory and runs upstream `autogen.sh` there. The verifier checks ARM64 ELF, module version and license metadata, BTF, vermagic, and the CRCs of imported symbols. The ZIP and raw modules are written to `out/dist` in this example.
 
 ```sh
-bash build-openzfs.sh ~/s24u-kernel-build ~/zfs-2.4.5.tar.gz out
+sudo apt install autoconf automake libtool pkg-config
+git submodule update --init
+bash build-openzfs.sh ~/s24u-kernel-build out
 ```
-
-The source archive is the unmodified `zfs-2.4.5.tar.gz` from the [OpenZFS 2.4.5 release](https://github.com/openzfs/zfs/releases/tag/zfs-2.4.5). The release source asset includes the upstream license files and notices.

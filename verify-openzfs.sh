@@ -68,7 +68,7 @@ PY
     printf 'OpenZFS upstream release: 2.4.5\nFirmware: S928BXXS6EZK1\nKernel build commit: 612a78b4c\n'
     printf 'Kernel release: %s\n' "$(cat "$kit/kernel.release")"
     printf 'Compiler: %s\n' "$(clang --version | sed -n '1p')"
-    printf 'Source SHA-256: d67b9492c4457e0825fe9265e5a5fd4d7563b0d0a75ca91e5bcf9674f1d3dfec\n'
+    printf 'OpenZFS source commit: %s\n' "$OPENZFS_SOURCE_COMMIT"
     printf 'Matching boot image SHA-256: %s\n' "$(awk '$2 == "boot-baseline-thin-unsigned.img" {print $1}' "$kit/SHA256SUMS")"
 ) > dist/BUILD.txt
 (

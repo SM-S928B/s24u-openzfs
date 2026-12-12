@@ -2,38 +2,48 @@
 
 set -euo pipefail
 
-if (( $# != 3 )); then
-    echo 'Usage: bash build-openzfs.sh KERNEL_WORKSPACE ZFS_TARBALL OUTPUT_DIR' >&2
+if (( $# != 2 )); then
+    echo 'Usage: bash build-openzfs.sh KERNEL_WORKSPACE OUTPUT_DIR' >&2
     exit 2
 fi
 
 script_dir=$(cd "$(dirname "$0")" && pwd)
 kernel=$(cd "$1" && pwd)
-archive=$(realpath "$2")
-mkdir -p "$3"
-output=$(cd "$3" && pwd)
+mkdir -p "$2"
+output=$(cd "$2" && pwd)
 kit="$kernel/baseline-thin-out/dist"
-source_sha=d67b9492c4457e0825fe9265e5a5fd4d7563b0d0a75ca91e5bcf9674f1d3dfec
+source_dir="$script_dir/openzfs"
+source_commit=$(git -C "$script_dir" rev-parse HEAD:openzfs)
+if [[ $(git -C "$source_dir" rev-parse HEAD 2>/dev/null) != "$source_commit" ]]; then
+    echo 'Check out the pinned OpenZFS commit with git submodule update --init.' >&2
+    exit 1
+fi
+if ! git -C "$source_dir" diff --cached --quiet HEAD --; then
+    echo 'The OpenZFS submodule index differs from its pinned commit.' >&2
+    exit 1
+fi
 boot_sha=d15236ee4d0241bfb40274bfb752460505b199475e0bb89faa029b3cfa203035
-printf '%s  %s\n' "$source_sha" "$archive" | sha256sum -c --strict -
 (
     cd "$kit"
     sha256sum -c --strict SHA256SUMS
     printf '%s  %s\n' "$boot_sha" boot-baseline-thin-unsigned.img | sha256sum -c --strict -
 )
 
+git -C "$source_dir" checkout-index --all --force --prefix="$output/openzfs-source/"
+(cd "$output/openzfs-source" && bash ./autogen.sh) 2>&1 | tee "$output/autogen.log"
+
 image=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["builder"]["image_id"])' "$kernel/sources.lock.json")
 container=(podman run --rm --interactive --pull=never --platform linux/amd64 --network none
-    --volume "$kernel:/work:ro" --volume "$output:/zfs-work")
+    --volume "$kernel:/work:ro" --volume "$output:/zfs-work"
+    --env "OPENZFS_SOURCE_COMMIT=$source_commit")
 
-"${container[@]}" --volume "$archive:/zfs.tar.gz:ro" "$image" /bin/bash -s <<'BUILD' 2>&1 | tee "$output/build.log"
+"${container[@]}" "$image" /bin/bash -s <<'BUILD' 2>&1 | tee "$output/build.log"
 set -euo pipefail
 cd /zfs-work
 kit=/work/baseline-thin-out/dist
 platform=/work/source/kernel_platform
 kobj="$PWD/kernel-out"
 mkdir -p "$kobj" module-build
-tar -xzf /zfs.tar.gz
 tar -xzf "$kit/modules_prepare_outdir.tar.gz" -C "$kobj"
 cp "$kit/Module.symvers" "$kit/vmlinux" "$kobj/"
 cmp "$kit/kernel.config" "$kobj/.config"
@@ -46,7 +56,7 @@ export KERNEL_ARCH=arm64 KERNEL_CC=clang KERNEL_LD=ld.lld KERNEL_LLVM=1 KERNEL_C
 export TEST_JOBS=8 LC_ALL=C
 clang --version | sed -n '1p'
 cd module-build
-CC=gcc ../zfs-2.4.5/configure --build=x86_64-pc-linux-gnu --host=aarch64-linux-gnu \
+CC=gcc ../openzfs-source/configure --build=x86_64-pc-linux-gnu --host=aarch64-linux-gnu \
     --with-config=kernel --with-linux="$platform/common" --with-linux-obj="$kobj"
 if grep -E '^#define HAVE_(SSE|AVX)' zfs_config.h; then
     echo 'Unexpected x86 SIMD configuration for an ARM64 module.' >&2
