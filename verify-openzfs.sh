@@ -7,6 +7,8 @@ export PATH="$platform/prebuilts/clang/host/linux-x86/clang-r487747c/bin:$PATH"
 export LC_ALL=C
 mkdir -p dist
 expected_magic="$(cat "$kit/kernel.release") SMP preempt mod_unload modversions aarch64"
+expected_version=$(awk '$1 == "Version:" { version = $2 } $1 == "Release:" { release = $2 } END { print version "-" release }' openzfs-source/META)
+bundle="openzfs-$expected_version-${OPENZFS_SOURCE_COMMIT:0:7}-s24u-thinlto.zip"
 for module in spl zfs; do
     src="module-build/module/$module.ko"
     dst="dist/$module.ko"
@@ -16,7 +18,7 @@ for module in spl zfs; do
     grep -E 'Machine:.*AArch64' <<< "$header"
     llvm-readelf -SW "$dst" | grep -E '\] +\.BTF +'
     test "$(modinfo -F vermagic "$dst")" = "$expected_magic"
-    test "$(modinfo -F version "$dst")" = 2.4.5-1
+    test "$(modinfo -F version "$dst")" = "$expected_version"
     license=$(modinfo -F license "$dst")
     if [[ "$module" == spl ]]; then
         grep -Fxq GPL <<< "$license"
@@ -65,7 +67,7 @@ for module in ("spl", "zfs"):
     print(f"{module}: {len(versions)} matching import CRCs. Providers: {', '.join(sorted(providers))}")
 PY
 (
-    printf 'OpenZFS upstream release: 2.4.5\nFirmware: S928BXXS6EZK1\nKernel build commit: 612a78b4c\n'
+    printf 'OpenZFS version: %s\nFirmware: S928BXXS6EZK1\nKernel build commit: 612a78b4c\n' "$expected_version"
     printf 'Kernel release: %s\n' "$(cat "$kit/kernel.release")"
     printf 'Compiler: %s\n' "$(clang --version | sed -n '1p')"
     printf 'OpenZFS source commit: %s\n' "$OPENZFS_SOURCE_COMMIT"
@@ -74,7 +76,7 @@ PY
 (
     cd dist
     sha256sum spl.ko zfs.ko > SHA256SUMS
-    zip -q -9 openzfs-2.4.5-s24u-thinlto.zip spl.ko zfs.ko SHA256SUMS BUILD.txt
-    unzip -tq openzfs-2.4.5-s24u-thinlto.zip
+    zip -q -9 "$bundle" spl.ko zfs.ko SHA256SUMS BUILD.txt
+    unzip -tq "$bundle"
     ls -lh
 )

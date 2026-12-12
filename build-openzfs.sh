@@ -30,7 +30,7 @@ boot_sha=d15236ee4d0241bfb40274bfb752460505b199475e0bb89faa029b3cfa203035
 )
 
 git -C "$source_dir" checkout-index --all --force --prefix="$output/openzfs-source/"
-# The release tarball includes this header. A Git checkout generates it.
+# The module-only build expects this generated header.
 printf '#define\tZFS_META_GITREV "%s"\n' "$source_commit" > "$output/openzfs-source/include/zfs_gitrev.h"
 (cd "$output/openzfs-source" && bash ./autogen.sh) 2>&1 | tee "$output/autogen.log"
 

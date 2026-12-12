@@ -1,6 +1,8 @@
 # OpenZFS for the Galaxy S24 Ultra
 
-OpenZFS 2.4.5 kernel modules for the `SM-S928B` (`e3q`) ThinLTO kernel on firmware `S928BXXS6EZK1`. This build uses the exact configuration, `Module.symvers`, and `vmlinux` from the [S24 Ultra kernel project](https://github.com/SM-S928B/s24u-kernel). Check `BUILD.txt` inside the release archive for the matching boot image SHA-256 and compiler.
+OpenZFS kernel modules for the `SM-S928B` (`e3q`) ThinLTO kernel on firmware `S928BXXS6EZK1`. This build uses the exact configuration, `Module.symvers`, and `vmlinux` from the [S24 Ultra kernel project](https://github.com/SM-S928B/s24u-kernel). Check `BUILD.txt` inside the release archive for the matching boot image SHA-256 and compiler.
+
+The `openzfs/` submodule is pinned to upstream development commit `f361ce7` (`2.4.99-1`), which fixes a kernel panic in the ARM SHA-2 self-test under kCFI. Use this commit's build for testing on the S24 Ultra. [Upstream fix](https://github.com/openzfs/zfs/commit/f361ce7ca9bbc8327573c35f7f527f035ee3386f)
 
 ## Load on the phone
 
@@ -16,7 +18,7 @@ If loading fails, capture `dmesg` right after the error. Use the boot image chec
 
 ## Build in Lima
 
-Run this from the repository checkout in the Linux guest with the prepared ThinLTO kernel workspace and its pinned Podman builder image. The `openzfs/` submodule pins the upstream commit for `zfs-2.4.5`. The build copies that checkout into the output directory and runs upstream `autogen.sh` there. The verifier checks ARM64 ELF, module version and license metadata, BTF, vermagic, and the CRCs of imported symbols. The ZIP and raw modules are written to `out/dist` in this example.
+Run this from the repository checkout in the Linux guest with the prepared ThinLTO kernel workspace and its pinned Podman builder image. The build copies the pinned checkout into the output directory and runs upstream `autogen.sh` there. The verifier checks ARM64 ELF, module version and license metadata, BTF, vermagic, and the CRCs of imported symbols. The ZIP and raw modules are written to `out/dist` in this example.
 
 ```sh
 sudo apt install autoconf automake libtool pkg-config
